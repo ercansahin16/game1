@@ -11,7 +11,7 @@
 <tr><td>☐</td><td><b>Firebase Authentication ayarları</b></td><td>E-posta/Şifre ve Google sağlayıcıları açık; yetkili alan adlarında nevafil.com.tr ve github.io olmalı.</td><td>Console → Authentication → Sign-in method ve Settings → Authorized domains kontrol edilir. Şifre sıfırlama e-posta şablonu (Türkçe/gönderen adı) buradan düzenlenir.</td><td>__________</td></tr>
 <tr><td>☐</td><td><b>Cloudinary hesabı</b></td><td>Geliştiricinin ücretsiz hesabı; bulut adı <span class="mono">n5g02nam</span>, ön ayar <span class="mono">duyuru</span>.</td><td>Yeni sahip kendi hesabını açıp bölüm 17.2'yi uygular ya da hesap parolası güvenli şekilde devredilir. Eski duyuru resimlerinin kaybolmaması için hesap korunmalıdır.</td><td>__________</td></tr>
 <tr><td>☐</td><td><b>ntfy konu adı + telefon</b></td><td>Yönetici telefonunda abone; konu adı kodda.</td><td>Yeni sahip telefonuna ntfy kurup <b>yeni bir konu adı</b> belirler, kodu günceller (bölüm 18.3).</td><td>__________</td></tr>
-<tr><td>☐</td><td><b>Yönetici ve gizli sayfa şifreleri</b></td><td><span class="mono">admin.html</span> ve <span class="mono">duzenler.html</span> içinde tarayıcıda denetlenir (bölüm 20).</td><td>Devirde <b>mutlaka değiştirin</b> ve mümkünse gerçek Firebase girişine geçirin (bölüm 20.2).</td><td>__________</td></tr>
+<tr><td>☐</td><td><b>Yönetici ve gizli sayfa şifreleri</b></td><td><span class="mono">yonetici-sayfasi.html</span> ve <span class="mono">duzenler.html</span> içinde tarayıcıda denetlenir (bölüm 20).</td><td>Devirde <b>mutlaka değiştirin</b> ve mümkünse gerçek Firebase girişine geçirin (bölüm 20.2).</td><td>__________</td></tr>
 <tr><td>☐</td><td><b>İletişim e-postası</b></td><td><span class="mono">index.html</span> "Yardım / İletişim" penceresinde sabit yazılı (2 yerde: gösterim ve kopyalama).</td><td>Yeni sahibin e-postasıyla değiştirin (<span class="mono">saadetyolu</span> ve <span class="mono">test</span>).</td><td>__________</td></tr>
 <tr><td>☐</td><td><b>Excel kaynağı</b> Kelimeler_v2.xlsx</td><td>Depoda yok; geliştiricinin bilgisayarında.</td><td>Dosya yeni sahibe teslim edilir (kelime anlamlarının tek doğru kaynağı).</td><td>__________</td></tr>
 <tr><td>☐</td><td><b>Eğitim platformu bağlantısı</b> (saadetyolu.net)</td><td>Uygulama saadetyolu.net'te "Alıştırmalar" simgesi altında açılır; platform "Heryer" altyapısındadır.</td><td>Bağlantı adresi değişirse platform yöneticisine bildirilir. Tek oturum açma (SSO) için <span class="mono">server/</span> taslağı gerekirse değerlendirilir (sabit IP'li küçük sunucu gerektirir; şu an kullanılmıyor).</td><td>__________</td></tr>
@@ -40,7 +40,7 @@
 <h2>20.1 Mevcut durumun özeti</h2>
 <table>
 <tr><th>Konu</th><th>Durum</th><th>Önem</th></tr>
-<tr><td>Yönetici panelinin şifresi</td><td>Şifre, <span class="mono">admin.html</span> içindeki JavaScript'te düz metin olarak yazılıdır ve tarayıcıda karşılaştırılır. Dosya herkese açık olduğundan kaynağı okuyan herkes şifreyi görebilir. Bu bir "kilit" değil, yalnızca "kapıyı kapalı gösteren" bir perdedir. Aynısı <span class="mono">duzenler.html</span> için de geçerlidir.</td><td><b>Yüksek</b></td></tr>
+<tr><td>Yönetici panelinin şifresi</td><td>Şifre, <span class="mono">yonetici-sayfasi.html</span> içindeki JavaScript'te düz metin olarak yazılıdır ve tarayıcıda karşılaştırılır. Dosya herkese açık olduğundan kaynağı okuyan herkes şifreyi görebilir. Bu bir "kilit" değil, yalnızca "kapıyı kapalı gösteren" bir perdedir. Aynısı <span class="mono">duzenler.html</span> için de geçerlidir.</td><td><b>Yüksek</b></td></tr>
 <tr><td>Admin'in Firebase girişi</td><td>Admin paneli Firebase'e kimlikli giriş yapmaz. Bu, kuralların admin'in kullandığı koleksiyonlara (duyuru, destek, anket, kullanıcı verisi) <b>kimliksiz erişime izin vermek zorunda olabileceği</b> anlamına gelir. Kurallar buna göre gevşekse herhangi bir kişi tarayıcı konsolundan Firestore'u okuyup yazabilir.</td><td><b>Yüksek</b> (kurallara bağlı)</td></tr>
 <tr><td>Sıralama için tüm kullanıcı belgelerinin okunması</td><td>Liderlik tablosu <span class="mono">users</span> koleksiyonunu istemciden okur. Kurallar buna izin veriyorsa, giriş yapmış herhangi bir kullanıcı diğer kullanıcıların tüm alanlarını (e-posta, mesaj kutusu vb.) okuyabilir.</td><td><b>Orta–Yüksek</b> (kurallara bağlı)</td></tr>
 <tr><td>Misafir Canlı Destek</td><td>Giriş yapamayanlar kimliksiz yazabilsin diye <span class="mono">support/guest_*</span> yoluna kimliksiz yazma izni gerekir. Kötü niyetli kişi bu yola yığınla mesaj yazabilir (spam). İstemci tarafı sınırlar atlatılabilir.</td><td>Orta</td></tr>
@@ -85,7 +85,7 @@
 <tr><td>Admin'de içerik değiştirince "icerik.json dosyasından yönetiliyor" hatası</td><td>Bu beklenen davranıştır (salt okunur).</td><td>İçeriği bölüm 12'ye göre icerik.json'da değiştirin.</td></tr>
 <tr><td>Puan profilde ve sıralamada farklı görünüyor</td><td>Sıralama önbelleği (30 dk) veya formül birlikte güncellenmemiş.</td><td>Sıralamada "Yenile"; formülü kodda geçtiği yerlerde karşılaştırın (bölüm 7.1).</td></tr>
 <tr><td>Menü düğmesi kaymış / açık temada ekran koyu</td><td>Sabit konum/renk zorlaması.</td><td>Bölüm 16.4'e bakın; <span class="mono">body.light-theme</span> kuralı ekleyin.</td></tr>
-<tr><td>Admin şifresi unutuldu</td><td>—</td><td>Şifre <span class="mono">admin.html</span> içinde olduğundan dosyada değiştirilebilir (bölüm 20'deki güvenlik notuyla birlikte yeni girişe geçilmelidir).</td></tr>
+<tr><td>Admin şifresi unutuldu</td><td>—</td><td>Şifre <span class="mono">yonetici-sayfasi.html</span> içinde olduğundan dosyada değiştirilebilir (bölüm 20'deki güvenlik notuyla birlikte yeni girişe geçilmelidir).</td></tr>
 <tr><td>Düello kaydedilemedi (yalnızca test)</td><td><span class="mono">duels</span> koleksiyonuna kural izni yok.</td><td>Kurallara izin ekleyin ve önce testte deneyin.</td></tr>
 </table>
 
@@ -162,7 +162,7 @@
 <tr><td>PWA kurulum</td><td>"UYGULAMAYI İNDİR (PWA kurulum)"</td></tr>
 <tr><td>Site Rehberi</td><td><span class="mono">startAppTour</span>, <span class="mono">showDuaScreen</span></td></tr>
 </table>
-<h2>23.3 admin.html'de önemli yerler</h2>
+<h2>23.3 yonetici-sayfasi.html'de önemli yerler</h2>
 <table>
 <tr><th>Konu</th><th>Aranacak ad</th></tr>
 <tr><td>Firestore içerik uyarlayıcısı</td><td>modül başlığı: <span class="mono">_collection</span>, <span class="mono">__run</span></td></tr>
@@ -180,7 +180,7 @@
 <tr><th>Ne</th><th>Adres</th></tr>
 <tr><td>Canlı uygulama</td><td>https://nevafil.com.tr/saadetyolu</td></tr>
 <tr><td>Deneme sürümü</td><td>https://nevafil.com.tr/test</td></tr>
-<tr><td>Yönetici paneli</td><td>https://nevafil.com.tr/saadetyolu/admin.html</td></tr>
+<tr><td>Yönetici paneli</td><td>https://nevafil.com.tr/saadetyolu/yonetici-sayfasi.html</td></tr>
 <tr><td>GitHub deposu</td><td>https://github.com/ercansahin16/game1</td></tr>
 <tr><td>Firebase Console</td><td>https://console.firebase.google.com (proje: duapro-a7d7e)</td></tr>
 <tr><td>Cloudinary</td><td>https://cloudinary.com</td></tr>
