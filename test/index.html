@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="test-v109">
+    <meta name="app-build" content="test-v110">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -10052,7 +10052,11 @@ document.getElementById('doLoginBtn').onclick = async () => {
             const lk = 'sy_ntfy_' + key, now = Date.now();
             if (now - (parseInt(localStorage.getItem(lk) || '0', 10) || 0) < 20000) return;
             localStorage.setItem(lk, String(now));
-            fetch('https://ntfy.sh/sy-destek-ksldhenkfdmm-48373', { method: 'POST', body: String(body).slice(0, 160), headers: Object.assign({ 'Title': title, 'Tags': tags || 'bell', 'Click': location.origin + location.pathname.replace(/[^/]*$/, '') + 'yonetici-if2yyveebb.html' }, prio ? { 'Priority': prio } : {}) }).catch(() => {});
+            const __url = 'https://ntfy.sh/sy-destek-ksldhenkfdmm-48373';
+            const __click = location.origin + location.pathname.replace(/[^/]*$/, '') + 'yonetici-if2yyveebb.html';
+            fetch(__url, { method: 'POST', body: String(body).slice(0, 160), headers: Object.assign({ 'Title': title, 'Tags': tags || 'bell', 'Click': __click }, { 'Priority': prio || 'high' }) }).catch(() => {});
+            // 🔁 Telefonda bildirim kaybolsa da unutulmasın: aynı mesaj 5 dk sonra "hatırlatma" olarak bir kez daha gelir (ntfy sunucusu zamanlar)
+            fetch(__url, { method: 'POST', body: String(body).slice(0, 150), headers: { 'Title': 'Hatirlatma: ' + title, 'Tags': 'alarm_clock', 'Click': __click, 'Priority': 'high', 'Delay': '5m' } }).catch(() => {});
         } catch (e) {}
     };
 
