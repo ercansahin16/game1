@@ -7037,5 +7037,24 @@ window.openExamModal = async function() {
     
 
 </script>
+<script>
+/* ⏳ Yükleme pencerelerinde (dönen çember) "İptal" düğmesi + dışarı dokununca kapanma */
+(function () {
+    function ensure() {
+        const p = document.querySelector('.swal2-popup.swal2-loading');
+        if (!p || p.querySelector('.ld-cancel')) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'ld-cancel'; b.textContent = 'İptal';
+        b.style.cssText = 'display:block;margin:14px auto 0;padding:8px 22px;border:0;border-radius:8px;background:#6e7881;color:#fff;font-size:14px;cursor:pointer;';
+        b.onclick = function () { try { Swal.close(); } catch (e) {} };
+        p.appendChild(b);
+    }
+    try { new MutationObserver(ensure).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    document.addEventListener('click', function (e) {
+        const t = e.target;
+        if (t && t.classList && t.classList.contains('swal2-container') && document.querySelector('.swal2-popup.swal2-loading')) { try { Swal.close(); } catch (x) {} }
+    }, true);
+})();
+</script>
 </body>
 </html>

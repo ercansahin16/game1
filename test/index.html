@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="test-v110">
+    <meta name="app-build" content="test-v111">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -17931,6 +17931,25 @@ enhanceAllDropdownSelects();
         window.addEventListener('online', soon);
         setInterval(soon, 5 * 60 * 1000);
     })();
+</script>
+<script>
+/* ⏳ Yükleme pencerelerinde (dönen çember) "İptal" düğmesi + dışarı dokununca kapanma */
+(function () {
+    function ensure() {
+        const p = document.querySelector('.swal2-popup.swal2-loading');
+        if (!p || p.querySelector('.ld-cancel')) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'ld-cancel'; b.textContent = 'İptal';
+        b.style.cssText = 'display:block;margin:14px auto 0;padding:8px 22px;border:0;border-radius:8px;background:#6e7881;color:#fff;font-size:14px;cursor:pointer;';
+        b.onclick = function () { try { Swal.close(); } catch (e) {} };
+        p.appendChild(b);
+    }
+    try { new MutationObserver(ensure).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    document.addEventListener('click', function (e) {
+        const t = e.target;
+        if (t && t.classList && t.classList.contains('swal2-container') && document.querySelector('.swal2-popup.swal2-loading')) { try { Swal.close(); } catch (x) {} }
+    }, true);
+})();
 </script>
 </body>
 </html>
