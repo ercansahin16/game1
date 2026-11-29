@@ -2295,15 +2295,22 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
         __taSet({ totalWordsViewed: 0, examsCompleted: [], averageScore: 0, quizSandik: [], quizScore: 0, mevcutSeviye: 1, myWords: [], passedLessonIds: [], viewedWordsByLesson: {}, gunlukSeri: 0, enUzunSeri: 0, lastStreakDate: '', following: [], followers: [], reviewQueue: {}, dailyLog: {}, karmaStats: { total: 0, correct: 0, wrong: 0 }, seasonHistory: [], seasonBaselineScore: 0, unlockAll: false, tourCompleted: false }, 'Hesap sıfırlandı');
     };
 
+    // ===== ⬅ Her bölümün üstüne "Geri" (bir önceki sayfaya) =====
+    window.adminGoBack = function () {
+        const t = document.getElementById('supportThread');
+        if (t && t.style.display === 'block' && window.supportBack) { window.supportBack(); return; }
+        const prev = window.__secStack.pop() || 'dashboard';
+        showSection(prev, true); if (window.closeMenu) window.closeMenu(); window.scrollTo(0, 0);
+    };
     // ===== 🏠 Her bölümün üstüne "Ana Sayfaya Dön" bağlantısı =====
     (function () {
         const add = () => {
             document.querySelectorAll('.section-card').forEach(sc => {
                 if (sc.id === 'dashboardSection' || sc.querySelector(':scope > .goHomeRow')) return;
                 const row = document.createElement('div'); row.className = 'goHomeRow';
-                row.style.cssText = 'display:flex;justify-content:flex-end;margin:0 0 10px;';
-                row.innerHTML = '<button type="button" class="btn btn-info" style="padding:6px 12px;font-size:12px;border:1.5px solid rgba(245,158,11,.7);background:rgba(245,158,11,.12);color:#f59e0b;"><i class="fas fa-house"></i> Ana Sayfaya Dön</button>';
-                row.firstChild.onclick = () => { showSection('dashboard'); closeMenu(); window.scrollTo(0, 0); };
+                row.style.cssText = 'display:flex;justify-content:flex-start;margin:0 0 10px;';
+                row.innerHTML = '<button type="button" class="btn btn-info" aria-label="Geri" title="Geri" style="padding:6px 14px;font-size:15px;border:1.5px solid rgba(245,158,11,.7);background:rgba(245,158,11,.12);color:#f59e0b;"><i class="fas fa-arrow-left"></i></button>';
+                row.firstChild.onclick = () => window.adminGoBack();
                 sc.insertBefore(row, sc.firstChild);
             });
         };
@@ -2383,7 +2390,10 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
         closeMenu();
     }
 
- function showSection(section) {
+ window.__secStack = window.__secStack || []; window.__secCur = window.__secCur || 'dashboard';
+ function showSection(section, __isBack) {
+    if (!__isBack && section !== window.__secCur) { window.__secStack.push(window.__secCur); if (window.__secStack.length > 30) window.__secStack.shift(); }
+    window.__secCur = section;
     if (section !== 'support' && window.__supStop) window.__supStop();
     document.getElementById('supportSection').classList.add('hidden');
     document.getElementById('dashboardSection').classList.add('hidden');
