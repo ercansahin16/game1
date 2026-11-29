@@ -1832,8 +1832,23 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
                         <button class="btn btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="svCopy('${sv.id}')" title="Aynı sorularla yeni bir taslak açar (dönemsel tekrar için)"><i class="fas fa-copy"></i> Yeniden kullan</button>
                         <button class="btn btn-danger" style="padding:6px 12px; font-size:12px;" onclick="svDelete('${sv.id}')"><i class="fas fa-trash"></i></button>
                     </div>`;
+                const rb = div.querySelector('button[onclick^="svResults"]');
+                if (rb) rb.insertAdjacentHTML('beforeend', ` <span class="svNewBadge" id="svc_${sv.id}" style="display:none;margin-left:4px;padding:1px 7px;border-radius:99px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;"></span>`);
+                const meta = div.querySelector('div[style*="opacity:.7"]');
+                if (meta) meta.insertAdjacentHTML('beforeend', ` · <b class="svCount" id="svn_${sv.id}">…</b>`);
                 box.appendChild(div);
             });
+            // Cevap sayıları ve "yeni" rozetleri
+            window.__svRefreshCounts = async function () {
+                await Promise.all(window.__surveys.map(async sv => {
+                    let n = 0; try { n = (await getCountFromServer(query(collection(db, 'surveyResponses'), where('sid', '==', sv.id)))).data().count; } catch (e) { return; }
+                    let seen = 0; try { seen = parseInt(localStorage.getItem('adm_sv_seen_' + sv.id) || '0', 10) || 0; } catch (e) {}
+                    const fresh = Math.max(0, n - seen);
+                    const c = document.getElementById('svn_' + sv.id); if (c) c.textContent = '📩 ' + n + ' cevap';
+                    const b = document.getElementById('svc_' + sv.id); if (b) { b.style.display = fresh ? 'inline-block' : 'none'; b.textContent = fresh + ' yeni'; }
+                }));
+            };
+            window.__svRefreshCounts();
         } catch (e) { box.innerHTML = '<div style="text-align:center; padding:20px; color:#ef4444;">Anketler yüklenemedi: ' + svEsc(e.message) + '</div>'; }
     };
 
@@ -1962,7 +1977,7 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
             const resp = rs.docs.map(d => d.data());
             const n = resp.length;
             try { localStorage.setItem('adm_sv_seen_' + id, String(n)); } catch (e) {}
-            window.refreshAdminBadges();
+            window.refreshAdminBadges(); try { window.__svRefreshCounts && window.__svRefreshCounts(); } catch (e) {}
             const tu = parseInt((document.getElementById('statUsers') || {}).textContent, 10);
             const rate = (tu > 0) ? ` · katılım %${Math.round(n / tu * 100)} (${tu} kullanıcıdan)` : '';
             const blocks = (sv.questions || []).map((q, qi) => {
