@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="test-v108">
+    <meta name="app-build" content="test-v109">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -7062,10 +7062,15 @@ async function revealCurrentWord() {
         
         // ✅ YENİ: Bu dersin sınavı yeni açıldıysa oyuncuyu sınava yönlendiren
         // eğlenceli bir bildirim göster (oyuncu "bitti" deyip çıkmasın).
-        if (!celebratedExamUnlocks.has(activeLessonId)) {
+        const __celKey = 'celebratedExam_' + (currentUser ? currentUser.uid : '');
+        let __celStore = {};
+        try { __celStore = JSON.parse(localStorage.getItem(__celKey) || '{}'); } catch (e) {}
+        if (!celebratedExamUnlocks.has(activeLessonId) && !__celStore[activeLessonId]) {
             const p = await getLessonWordViewPercent(activeLessonId);
             if (p >= WORD_LEARN_UNLOCK_PERCENT) {
                 celebratedExamUnlocks.add(activeLessonId);
+                __celStore[activeLessonId] = 1;
+                try { localStorage.setItem(__celKey, JSON.stringify(__celStore)); } catch (e) {}
                 showTinyWarning('Bu dersin sınavı açıldı! Hemen dene ve puan topla 🚀', 'fa-unlock');
             }
         }
