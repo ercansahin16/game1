@@ -2570,12 +2570,14 @@ let __supUnsubList = null, __supUnsubThread = null, __supUid = null, __supName =
 window.__supStop = function () { if (__supUnsubList) { __supUnsubList(); __supUnsubList = null; } if (__supUnsubThread) { __supUnsubThread(); __supUnsubThread = null; } __supUid = null; };
 const __supTime = (t) => t ? new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 window.supportBack = function () { if (history.state && history.state.supThread) { history.back(); return; } __supShowList(); };
-window.__supShowList = function () { document.getElementById('supportThread').style.display = 'none'; document.getElementById('supportList').style.display = 'block'; if (__supUnsubThread) { __supUnsubThread(); __supUnsubThread = null; } __supUid = null; };
+window.__supShowList = function () { if (window.refreshAdminBadges) setTimeout(window.refreshAdminBadges, 600); document.getElementById('supportThread').style.display = 'none'; document.getElementById('supportList').style.display = 'block'; if (__supUnsubThread) { __supUnsubThread(); __supUnsubThread = null; } __supUid = null; };
 window.loadSupport = function () {
     window.__supStop();
+    if (window.refreshAdminBadges) setTimeout(window.refreshAdminBadges, 600);
     document.getElementById('supportThread').style.display = 'none';
     const box = document.getElementById('supportList'); box.style.display = 'block'; box.innerHTML = '<div style="text-align:center; padding:20px; opacity:.7;">Yükleniyor...</div>';
     __supUnsubList = onSnapshot(query(collection(db, 'support'), orderBy('lastAt', 'desc'), limit(100)), (snap) => {
+        if (window.refreshAdminBadges) { clearTimeout(window.__rabT); window.__rabT = setTimeout(window.refreshAdminBadges, 800); }
         if (snap.empty) { box.innerHTML = '<div style="text-align:center; padding:24px; opacity:.7;">Henüz mesaj yok.</div>'; return; }
         box.innerHTML = '';
         snap.forEach(d => {
@@ -2630,6 +2632,7 @@ window.supportDelete = async function (uid, name) {
         const ms = await getDocs(collection(db, 'support', uid, 'messages'));
         for (const d of ms.docs) await deleteDoc(d.ref);
         await deleteDoc(doc(db, 'support', uid));
+        if (window.refreshAdminBadges) window.refreshAdminBadges();
     } catch (e) { Swal.fire({ icon: 'error', title: 'Silinemedi', text: e.message, confirmButtonText: 'Tamam' }); }
 };
 window.supportSend = async function () {
