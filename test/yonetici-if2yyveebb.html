@@ -4059,11 +4059,11 @@ window.openBugThread = async function (id) {
         };
         window.__bugShowReplyImg = async (rid) => {
             const im = await getDoc(doc(db, 'qaImages', id + '__' + rid));
-            if (im.exists()) Swal.fire({ imageUrl: im.data().data, width: 'min(92vw, 520px)', confirmButtonText: 'Kapat' });
+            if (im.exists()) window.__lightbox(im.data().data);
         };
         window.__bugShowImg = async () => {
             const im = await getDoc(doc(db, 'qaImages', id));
-            if (im.exists()) Swal.fire({ imageUrl: im.data().data, width: 'min(92vw, 520px)', confirmButtonText: 'Kapat' });
+            if (im.exists()) window.__lightbox(im.data().data);
         };
         const repliesHtml = replies.map(r => `<div style="text-align:left; padding:8px 10px; margin-bottom:6px; border-radius:10px; background:${r.isAdmin ? 'rgba(245,158,11,.12)' : 'rgba(128,128,128,.12)'};">
             <div style="font-size:11px; opacity:.7; display:flex; justify-content:space-between;"><span>${r.isAdmin ? '🛡 Yönetici' : '👤 ' + esc(r.name)} · ${esc(new Date(r.createdAtIso).toLocaleString('tr-TR'))}</span><a href="#" onclick="event.preventDefault(); __bugReplyDel('${r.id}')" style="color:#ef4444; text-decoration:none;">sil</a></div>
@@ -4102,6 +4102,17 @@ window.openBugThread = async function (id) {
         console.warn(e);
         Swal.fire('Hata', 'İşlem yapılamadı: Firestore izinlerini kontrol edin.', 'error');
     }
+};
+
+window.__lightbox = function (src) {
+    // Swal'ı kapatmadan üstte açılan görüntü katmanı: kapatınca soru penceresi yerinde kalır
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;';
+    const im = document.createElement('img'); im.src = src; im.style.cssText = 'max-width:94vw;max-height:78vh;border-radius:10px;';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Kapat'; b.style.cssText = 'padding:10px 28px;border:0;border-radius:8px;background:#6e7881;color:#fff;font-size:15px;';
+    const close = () => o.remove();
+    b.onclick = close; o.onclick = (e) => { if (e.target === o) close(); };
+    o.append(im, b); document.body.appendChild(o);
 };
 
 // ===== GİRİŞ LİSTESİ: Ad Soyad + E-posta (şifresini unutan oyuncuya e-postasını bulmak için) =====
