@@ -1430,7 +1430,7 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
             <!-- Arama ve Sıralama -->
             <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center;">
                 <div style="position: relative; flex: 1; min-width: 220px;">
-                    <input type="text" id="userSearchInput" placeholder="🔍 İsim veya e-posta ile ara..." style="width: 100%; padding: 12px 40px 12px 14px;">
+                    <input type="text" id="userSearchInput" placeholder="🔍 İsim, e-posta veya ID (#12345678) ile ara..." style="width: 100%; padding: 12px 40px 12px 14px;">
                     <i class="fas fa-times" id="clearUserSearchBtn" style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); cursor: pointer; opacity: 0.5; display: none;"></i>
                 </div>
                 <select id="userSortSelect" style="max-width: 220px; margin: 0;">
@@ -4260,7 +4260,17 @@ function applyUserSearchAndSort() {
     let list = window.adminUsersCache.slice();
 
     if (term) {
+        // ID araması: "#66559037" ya da "66559037" yapıştırılırsa o oyuncuyu bulur
+        const idTerm = term.replace(/^#/, '').replace(/\s+/g, '');
+        const isId = /^\d{8}$/.test(idTerm);
+        const idOf = (u) => {
+            if (u.publicId) return String(u.publicId);
+            let h = 2166136261; const str = String(u.id || '');
+            for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+            return String(10000000 + (h % 90000000));
+        };
         list = list.filter(u => {
+            if (isId) return idOf(u) === idTerm || (u.publicId && String(u.publicId) === idTerm);
             const name = (u.name || '').toLocaleLowerCase('tr');
             const email = (u.email || '').toLocaleLowerCase('tr');
             return name.includes(term) || email.includes(term);
