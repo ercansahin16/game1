@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="test-v111">
+    <meta name="app-build" content="test-v112">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -17633,6 +17633,20 @@ function enhanceSelectAsDropdown(selectEl) {
         trigger.classList.remove('open');
     }
 
+    // 🎯 Kilitli sınav için: kursiyerin kaldığı dersi bul (sırada %80'e ulaşmamış ilk ders = en son kelime öğrendiği, devam etmesi gereken ders)
+    async function __findLearnTarget(lessonId) {
+        try {
+            const seq = await getGlobalLessonSequence();
+            const pos = seq.findIndex(s => s.id === lessonId);
+            const upto = pos >= 0 ? seq.slice(0, pos + 1) : seq;
+            for (const s of upto) {
+                const pct = await getLessonWordViewPercent(s.id);
+                if (pct < WORD_LEARN_UNLOCK_PERCENT) return s;
+            }
+            return pos >= 0 ? seq[pos] : null;
+        } catch (e) { return null; }
+    }
+
     function buildPanel() {
         panel = document.createElement('div');
         panel.className = 'custom-select-panel';
@@ -17666,12 +17680,15 @@ function enhanceSelectAsDropdown(selectEl) {
                             customClass: { popup: 'compact-swal themed-swal' }
                         }).then(async (r) => {
                             if (!r.isConfirmed) return;
+                            const __tg = await __findLearnTarget(opt.value);
                             try { if (typeof goWordsLearning === 'function') await goWordsLearning(); } catch (e) {}
                             try {
                                 const bs = document.getElementById('bookSelect'), ls = document.getElementById('lessonSelect');
-                                if (bs && bookVal && bs.value !== bookVal) { bs.value = bookVal; if (bs.onchange) await bs.onchange(); }
-                                if (ls && opt.value && Array.from(ls.options).some(o => o.value === opt.value)) {
-                                    ls.value = opt.value; ls.dispatchEvent(new Event('change', { bubbles: true }));
+                                const wantBook = (__tg && __tg.bookId) || bookVal, wantLesson = (__tg && __tg.id) || opt.value;
+                                if (bs && wantBook && bs.value !== wantBook) { bs.value = wantBook; if (bs.onchange) await bs.onchange(); }
+                                if (ls && wantLesson && Array.from(ls.options).some(o => o.value === wantLesson)) {
+                                    ls.value = wantLesson; ls.dispatchEvent(new Event('change', { bubbles: true }));
+                                    if (__tg && typeof showTinyWarning === 'function') showTinyWarning('Kaldığın ders: ' + __tg.name, 'fa-book-open');
                                 }
                             } catch (e) {}
                         });
