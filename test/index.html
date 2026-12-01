@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="test-v117">
+    <meta name="app-build" content="test-v118">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -7616,27 +7616,12 @@ async function loadUserStats() {
         let userDoc = await getDoc(userRef);
 
         // ===== BELGE YOK GÖRÜNÜYORSA: önce SUNUCUDAN doğrula (önbellek yanıltabilir) =====
-        let __serverSaysMissing = false;
-        if (!userDoc.exists()) {
+                if (!userDoc.exists()) {
             try {
                 const __sd = await getDocFromServer(userRef);
-                if (__sd.exists()) userDoc = __sd; else __serverSaysMissing = true;
+                if (__sd.exists()) userDoc = __sd;
             } catch (e) { /* çevrimdışı/geçici hata: kullanıcıyı atma, aşağıda karar verilir */ }
         }
-        // Sunucu da "yok" diyorsa Auth hesabı duruyor demektir: kullanıcıyı atmak yerine boş profili yeniden oluştur
-        if (!userDoc.exists() && __serverSaysMissing) {
-            try {
-                const __nm = currentUser.displayName || localStorage.getItem('sy_name_' + currentUser.uid) || String(currentUser.email || '').split('@')[0] || 'Kursiyer';
-                await setDoc(userRef, {
-                    name: __nm, email: currentUser.email || '', totalWordsViewed: 0, examsCompleted: [], averageScore: 0,
-                    quizSandik: [], quizScore: 0, mevcutSeviye: 1, myWords: [], tourCompleted: true,
-                    createdAt: (currentUser.metadata && currentUser.metadata.creationTime) ? new Date(currentUser.metadata.creationTime).toISOString() : new Date().toISOString(),
-                    restoredAt: new Date().toISOString()
-                });
-                userDoc = await getDoc(userRef);
-            } catch (e) { console.warn('Profil yeniden oluşturulamadı', e); }
-        }
-
         // ===== KULLANICI FIRESTORE'DA YOKSA OTURUMU KAPAT =====
         if (!userDoc.exists()) {
             console.warn('⚠️ Kullanıcı Firestore\'da bulunamadı. Oturum kapatılıyor...');
@@ -7645,7 +7630,7 @@ async function loadUserStats() {
             Swal.fire({
                 icon: 'info',
                 title: '👋 Tekrar giriş yapalım',
-                text: 'Oturumunuz yenilenemedi. Endişelenmeyin, lütfen bir kez daha giriş yapın. Sorun devam ederse Giriş Yardımı\'ndan bize yazabilirsiniz.',
+                text: 'Bu e-posta ile kayıtlı bir profil bulunamadı. E-posta adresiniz yönetici tarafından değiştirildiyse yeni adresinizle giriş yapın. Emin değilseniz Giriş Yardımı\'ndan bize yazın.',
                 confirmButtonColor: '#f59e0b',
                 confirmButtonText: 'Tamam',
                 width: '380px',
