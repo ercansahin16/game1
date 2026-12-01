@@ -7240,10 +7240,10 @@ window.toggleMaintenance = async () => {
   const db = getFirestore(getApp('admin'));
   const ref = doc(db, 'appConfig', 'announcement');
   let cur = {}; try { const s = await getDoc(ref); cur = (s.exists() && s.data().maintenance) || {}; } catch(e) {}
-  const r = await Swal.fire({ title: 'Bakım modu: ' + (cur.on ? 'AÇIK' : 'kapalı'), html: '<textarea id="mmsg" class="swal2-textarea" placeholder="Mesaj (boş bırakırsan varsayılan)">' + (cur.msg||'') + '</textarea>', showCancelButton: true, showDenyButton: !!cur.on, confirmButtonText: cur.on ? 'Mesajı güncelle' : 'Uygulamayı KAPAT', denyButtonText: 'Uygulamayı AÇ', cancelButtonText: 'Vazgeç', preConfirm: () => document.getElementById('mmsg').value });
+  const r = await Swal.fire({ title: 'Bakım modu: ' + (cur.on ? 'AÇIK' : 'kapalı'), html: '<textarea id="mmsg" class="swal2-textarea" placeholder="Mesaj (boş bırakırsan varsayılan)">' + (cur.msg||'') + '</textarea><input id="mallow" class="swal2-input" placeholder="Bakımda girebilecek e-postalar (virgülle)" value="' + ((cur.allow||[]).join(', ').replace(/"/g,'')) + '">', showCancelButton: true, showDenyButton: !!cur.on, confirmButtonText: cur.on ? 'Mesajı güncelle' : 'Uygulamayı KAPAT', denyButtonText: 'Uygulamayı AÇ', cancelButtonText: 'Vazgeç', preConfirm: () => ({ msg: document.getElementById('mmsg').value, allow: document.getElementById('mallow').value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean) }) });
   if (r.isDismissed) return;
-  const on = r.isConfirmed; const msg = on ? (r.value||'') : (cur.msg||'');
-  await setDoc(ref, { maintenance: { on, msg } }, { merge: true });
+  const on = r.isConfirmed; const msg = on ? ((r.value||{}).msg||'') : (cur.msg||''); const allow = on ? ((r.value||{}).allow||[]) : (cur.allow||[]);
+  await setDoc(ref, { maintenance: { on, msg, allow } }, { merge: true });
   Swal.fire({ icon:'success', title: on ? 'Uygulama kapatıldı' : 'Uygulama açıldı', text: on ? 'Oyuncular en geç 90 sn içinde bakım ekranını görür.' : '', timer: 2500 });
 };
 </script>

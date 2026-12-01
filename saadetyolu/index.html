@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="saadetyolu-shell-v126">
+    <meta name="app-build" content="saadetyolu-shell-v127">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -4501,7 +4501,7 @@ setTimeout(function () { window.__hideBoot(); }, 10000); // güvenlik: en geç 1
     <div class="sidebar-item" id="goSupport"><i class="fas fa-headset"></i> 💬 Canlı Destek <span class="supDot" style="display:none; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#ef4444; color:#fff; font-size:11px; font-weight:800; margin-left:6px; align-items:center; justify-content:center;">1</span></div>
             <div class="sidebar-item" id="themeBtnSidebar"><i class="fas fa-moon"></i> Tema Değiştir</div>
             <div class="sidebar-item" id="logoutBtnSidebar"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</div>
-            <div style="text-align:center; font-size:10px; opacity:.4; margin-top:6px;">Sürüm 2.24.18 · 29 Kas 2026</div>
+            <div style="text-align:center; font-size:10px; opacity:.4; margin-top:6px;">Sürüm 2.24.19 · 29 Kas 2026</div>
             <div id="updStatus" style="text-align:center; font-size:10px; opacity:.35; margin-top:2px;"></div>
             <div id="svDiag" style="text-align:center; font-size:10px; opacity:.35; margin-top:2px;">anket: kontrol bekleniyor…</div>
         </div>
@@ -5963,8 +5963,9 @@ function __getAnnDoc() {
     return p;
 }
 
-// ===== BAKIM MODU: appConfig/announcement.maintenance {on, msg}. Okuma hatasında uygulama normal açılır. =====
+// ===== BAKIM MODU: appConfig/announcement.maintenance {on, msg, allow:[e-postalar]}. Okuma hatasında uygulama normal açılır. =====
 (function(){
+  let last = null;
   function show(msg){
     if (document.getElementById('syMaint')) return;
     const d = document.createElement('div'); d.id = 'syMaint';
@@ -5973,19 +5974,37 @@ function __getAnnDoc() {
     const t = document.createElement('div'); t.style.cssText = 'font-size:22px;font-weight:800;margin-bottom:10px'; t.textContent = 'Kısa bir bakım arası';
     const p = document.createElement('div'); p.style.cssText = 'font-size:15px;line-height:1.5;max-width:340px;opacity:.9'; p.textContent = msg || 'Altyapı çalışması yapılıyor. Verileriniz güvende, ilerlemeniz korunuyor. Çalışma bitince buradan devam edeceksiniz, lütfen tekrar kayıt olmayın.';
     const b = document.createElement('button'); b.textContent = 'Tekrar dene'; b.style.cssText = 'margin-top:20px;padding:10px 22px;border:0;border-radius:10px;background:#10b981;color:#fff;font-weight:700;font-size:15px'; b.onclick = () => location.reload();
-    d.append(h,t,p,b); document.body.appendChild(d);
+    const a = document.createElement('a'); a.textContent = 'Yönetici girişi'; a.style.cssText = 'margin-top:26px;font-size:12px;opacity:.35;text-decoration:underline;cursor:pointer';
+    const f = document.createElement('div'); f.style.cssText = 'display:none;margin-top:12px;flex-direction:column;gap:8px;width:260px';
+    const inp = 'padding:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:15px';
+    const em = document.createElement('input'); em.type = 'email'; em.placeholder = 'E-posta'; em.style.cssText = inp;
+    const pw = document.createElement('input'); pw.type = 'password'; pw.placeholder = 'Şifre'; pw.style.cssText = inp;
+    const go = document.createElement('button'); go.textContent = 'Giriş'; go.style.cssText = 'padding:10px;border:0;border-radius:8px;background:#f59e0b;color:#111;font-weight:700';
+    const er = document.createElement('div'); er.style.cssText = 'font-size:12px;color:#fca5a5;min-height:14px';
+    go.onclick = async () => {
+      er.textContent = '';
+      try {
+        await signInWithEmailAndPassword(auth, em.value.trim(), pw.value);
+        await chk();
+        if (document.getElementById('syMaint')) er.textContent = 'Bu hesap bakım sırasında girebilenler arasında değil.';
+      } catch (e) { er.textContent = 'Giriş başarısız.'; }
+    };
+    a.onclick = () => { f.style.display = 'flex'; a.style.display = 'none'; };
+    f.append(em, pw, go, er);
+    d.append(h,t,p,b,a,f); document.body.appendChild(d);
   }
   async function chk(){
     try {
-      if (location.hash === '#acik') { try { localStorage.setItem('sy_maint_ok','1'); } catch(e){} }
-      if (location.hash === '#kapat') { try { localStorage.removeItem('sy_maint_ok'); } catch(e){} }
-      try { if (localStorage.getItem('sy_maint_ok') === '1') { const e0 = document.getElementById('syMaint'); if (e0) e0.remove(); return; } } catch(e){}
       const s = await __getAnnDoc(); const m = s.exists() ? s.data().maintenance : null;
-      if (m && m.on) show(m.msg);
-      else { const e = document.getElementById('syMaint'); if (e) { e.remove(); } }
+      last = m;
+      const me = ((auth.currentUser && auth.currentUser.email) || '').toLowerCase();
+      const allowed = !!(m && Array.isArray(m.allow) && me && m.allow.map(x => String(x).trim().toLowerCase()).includes(me));
+      if (m && m.on && !allowed) show(m.msg);
+      else { const e = document.getElementById('syMaint'); if (e) e.remove(); }
     } catch(e) {}
   }
   chk();
+  try { onAuthStateChanged(auth, () => { chk(); }); } catch(e) {}
   document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
   setInterval(chk, 90000);
 })();
