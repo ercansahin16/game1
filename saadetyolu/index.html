@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="saadetyolu-shell-v125">
+    <meta name="app-build" content="saadetyolu-shell-v126">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -4501,7 +4501,7 @@ setTimeout(function () { window.__hideBoot(); }, 10000); // güvenlik: en geç 1
     <div class="sidebar-item" id="goSupport"><i class="fas fa-headset"></i> 💬 Canlı Destek <span class="supDot" style="display:none; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#ef4444; color:#fff; font-size:11px; font-weight:800; margin-left:6px; align-items:center; justify-content:center;">1</span></div>
             <div class="sidebar-item" id="themeBtnSidebar"><i class="fas fa-moon"></i> Tema Değiştir</div>
             <div class="sidebar-item" id="logoutBtnSidebar"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</div>
-            <div style="text-align:center; font-size:10px; opacity:.4; margin-top:6px;">Sürüm 2.24.17 · 29 Kas 2026</div>
+            <div style="text-align:center; font-size:10px; opacity:.4; margin-top:6px;">Sürüm 2.24.18 · 29 Kas 2026</div>
             <div id="updStatus" style="text-align:center; font-size:10px; opacity:.35; margin-top:2px;"></div>
             <div id="svDiag" style="text-align:center; font-size:10px; opacity:.35; margin-top:2px;">anket: kontrol bekleniyor…</div>
         </div>
@@ -9584,6 +9584,25 @@ document.getElementById('doLoginBtn').onclick = async () => {
                 } catch (e) {
                     __dbg('⚠️ Sezon kontrolü hatası:', e.message);
                 }
+
+
+                // ===== 💾 GÜNLÜK OTOMATİK YEDEK (kendi kaydının günlük kopyası: userBackups/{tarih}_{uid}) =====
+                // Gün içinde ilk girişte bir kez yazar. Boş/sıfırlanmış görünen kayıt yedeklenmez (iyi yedeğin üstüne yazmasın).
+                try {
+                    const __bkDay = new Date().toLocaleDateString('sv');
+                    const __bkKey = 'sy_bk_' + currentUser.uid;
+                    const __hasProgress = (data.totalWordsViewed || 0) > 0 || (data.examsCompleted || []).length > 0 || (data.quizScore || 0) > 0 || (data.mevcutSeviye || 1) > 1;
+                    if (__hasProgress && localStorage.getItem(__bkKey) !== __bkDay) {
+                        const __snapStr = JSON.stringify(data);
+                        if (__snapStr.length < 900000) {
+                            await setDoc(doc(db, 'userBackups', __bkDay + '_' + currentUser.uid), {
+                                uid: currentUser.uid, date: __bkDay, savedAt: new Date().toISOString(),
+                                name: data.name || '', pid: String(data.publicId || window.__idFromUid(currentUser.uid)), data: data
+                            });
+                            localStorage.setItem(__bkKey, __bkDay);
+                        }
+                    }
+                } catch (e) { __dbg('⚠️ Günlük yedek hatası:', e && e.message); }
 
                 // ===== 🏅 GEÇEN AYIN ŞAMPİYONLARINI KUTLA (ayın ilk 7 günü, bir kez) =====
                 setTimeout(() => { window.__checkSeasonCelebration(); }, 3500);

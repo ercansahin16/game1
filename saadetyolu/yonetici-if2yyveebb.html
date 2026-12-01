@@ -1430,6 +1430,9 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
                     <button class="btn btn-info" style="padding: 8px 16px; font-size: 13px; background:#7c3aed; border-color:#7c3aed; color:#fff;" onclick="showDeletedUsers()">
                         <i class="fas fa-rotate-left"></i> Silinenler / Taşınanlar
                     </button>
+                    <button class="btn btn-info" style="padding: 8px 16px; font-size: 13px; background:#0d9488; border-color:#0d9488; color:#fff;" onclick="showDailyBackups()">
+                        <i class="fas fa-database"></i> Günlük yedekler
+                    </button>
                 </div>
             </div>
             
@@ -4214,6 +4217,45 @@ window.__restoreDeleted = async function (i) {
         await setDoc(doc(db, 'users', it.id), data);
         try { await loadUsers(); } catch (e) {}
         Swal.fire({ icon: 'success', title: 'Geri yüklendi ✅', text: 'Kursiyer aynı e-posta/şifreyle girince eski puanlarını görür.' });
+    } catch (e) { Swal.fire('Geri yüklenemedi', e.message || String(e), 'error'); }
+};
+
+
+// ===== 💾 GÜNLÜK YEDEKLER (userBackups): oyuncunun günlük kopyalarından birini geri yükle =====
+window.showDailyBackups = async function () {
+    const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const r = await Swal.fire({ title: '💾 Günlük yedekler', input: 'text', inputPlaceholder: 'Oyuncu adı (tam) veya 8 haneli ID', showCancelButton: true, confirmButtonText: 'Ara', cancelButtonText: 'Vazgeç' });
+    if (!r.isConfirmed || !String(r.value || '').trim()) return;
+    const q = String(r.value).trim().replace(/^#/, '');
+    Swal.fire({ title: 'Aranıyor…', allowOutsideClick: true, didOpen: () => Swal.showLoading() });
+    let items = [];
+    try {
+        const col = collection(db, 'userBackups');
+        const snap = /^\d{8}$/.test(q) ? await getDocs(query(col, where('pid', '==', q))) : await getDocs(query(col, where('name', '==', q)));
+        snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+    } catch (e) { Swal.fire('Okunamadı', e.message || String(e), 'error'); return; }
+    items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    window.__dbItems = items;
+    if (!items.length) { Swal.fire('Yedek yok', 'Bu oyuncu için günlük yedek bulunamadı. (Yedekler, oyuncu yeni sürümle girdikçe oluşur.)', 'info'); return; }
+    const rows = items.map((it, i) => { const d = it.data || {}; return `<div style="text-align:left; border:1px solid rgba(128,128,128,.3); border-radius:10px; padding:8px 10px; margin-bottom:6px; font-size:13px;">
+        <b>${esc(it.date)}</b> · ${esc(it.name)} #${esc(it.pid)}<br>
+        <span style="opacity:.85;">🏆 ${Math.round((d.quizScore || 0) * 100) / 100} karma · 📖 ${d.totalWordsViewed || 0} kelime · 📝 ${(d.examsCompleted || []).length} sınav · Seviye ${d.mevcutSeviye || 1}</span>
+        <button type="button" data-i="${i}" class="btn btn-success bk-restore" style="float:right; padding:4px 12px; font-size:12px;">Geri yükle</button></div>`; }).join('');
+    Swal.fire({ title: '💾 Yedekler (' + items.length + ')', width: 560, confirmButtonText: 'Kapat',
+        html: '<div style="max-height:52vh; overflow-y:auto;">' + rows + '</div>',
+        didOpen: (pop) => pop.querySelectorAll('.bk-restore').forEach(b => b.onclick = () => window.__restoreDaily(Number(b.dataset.i))) });
+};
+window.__restoreDaily = async function (i) {
+    const it = (window.__dbItems || [])[i]; if (!it) return; const d = it.data || {};
+    let curTxt = 'Şu an bu hesap için kayıt yok.';
+    try { const cur = await getDoc(doc(db, 'users', it.uid)); if (cur.exists()) { const c = cur.data(); curTxt = 'Şu anki kayıt: ' + (c.totalWordsViewed || 0) + ' kelime · ' + ((c.examsCompleted || []).length) + ' sınav (bunun üstüne yazılacak).'; } } catch (e) {}
+    const r = await Swal.fire({ icon: 'question', title: it.date + ' yedeği geri yüklensin mi?', html: '<div style="text-align:left; font-size:14px;">📖 ' + (d.totalWordsViewed || 0) + ' kelime · 📝 ' + (d.examsCompleted || []).length + ' sınav · Seviye ' + (d.mevcutSeviye || 1) + '<br><br>' + curTxt + '</div>', showCancelButton: true, confirmButtonText: 'Evet, geri yükle', cancelButtonText: 'Vazgeç' });
+    if (!r.isConfirmed) return;
+    try {
+        const data = { ...d, restoredFromDailyBackup: it.date, restoredAt: new Date().toISOString() };
+        await setDoc(doc(db, 'users', it.uid), data);
+        try { await loadUsers(); } catch (e) {}
+        Swal.fire({ icon: 'success', title: 'Geri yüklendi ✅' });
     } catch (e) { Swal.fire('Geri yüklenemedi', e.message || String(e), 'error'); }
 };
 
