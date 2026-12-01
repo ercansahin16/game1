@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="test-v122">
+    <meta name="app-build" content="test-v123">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -11625,7 +11625,8 @@ setInterval(() => { const sc = document.getElementById('rankingScreen'), t3 = do
 function renderRankingUI(mode) {
     rankingActiveMode = mode;
     const scoreField = mode === 'season' ? 'seasonScore' : 'totalScore';
-    const users = [...lastRankingUsers].sort((a, b) => b[scoreField] - a[scoreField]);
+    // Bu Ay sekmesinde bu ay hiç puan kazanmamış (0 P) hesaplar listelenmez
+    const users = [...lastRankingUsers].filter(u => mode !== 'season' || (u.seasonScore || 0) > 0).sort((a, b) => b[scoreField] - a[scoreField]);
     const myFollowingSet = lastRankingFollowingSet;
     window.__ensureRankSearchBars();
 
