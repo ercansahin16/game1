@@ -1426,6 +1426,9 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
                     <button class="btn btn-primary" style="padding: 8px 16px; font-size: 13px;" onclick="showLoginList()">
                         <i class="fas fa-address-card"></i> Giriş Listesi
                     </button>
+                    <button class="btn btn-info" style="padding: 8px 16px; font-size: 13px; background:#7c3aed; border-color:#7c3aed; color:#fff;" onclick="showDeletedUsers()">
+                        <i class="fas fa-rotate-left"></i> Silinenler / Taşınanlar
+                    </button>
                 </div>
             </div>
             
@@ -4153,6 +4156,67 @@ window.__lightbox = function (src) {
 };
 
 // ===== GİRİŞ LİSTESİ: Ad Soyad + E-posta (şifresini unutan oyuncuya e-postasını bulmak için) =====
+
+// ===== ♻ SİLİNEN / TAŞINAN HESAPLARI GERİ YÜKLE (deletedUsers + accountMoves yedeklerinden) =====
+window.showDeletedUsers = async function () {
+    Swal.fire({ title: 'Yedekler okunuyor…', allowOutsideClick: true, didOpen: () => Swal.showLoading() });
+    const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    let items = [];
+    try {
+        const [d1, d2] = await Promise.all([getDocs(collection(db, 'deletedUsers')), getDocs(collection(db, 'accountMoves'))]);
+        d1.forEach(d => items.push({ src: 'deletedUsers', label: 'Silindi', id: d.id, data: d.data(), at: d.data().deletedAt || '' }));
+        d2.forEach(d => items.push({ src: 'accountMoves', label: 'Taşındı', id: d.id, data: d.data(), at: d.data().movedAt || '' }));
+    } catch (e) { Swal.fire('Okunamadı', e.message || String(e), 'error'); return; }
+    items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    window.__delItems = items;
+    const fmt = (iso) => { try { return new Date(iso).toLocaleString('tr-TR'); } catch (e) { return ''; } };
+    const rows = items.map((it, i) => {
+        const d = it.data;
+        return `<div data-s="${esc(((d.name || '') + ' ' + (d.email || '')).toLowerCase())}" style="text-align:left; border:1px solid rgba(128,128,128,.3); border-radius:10px; padding:8px 10px; margin-bottom:6px; font-size:13px;">
+            <b>${esc(d.name || 'İsimsiz')}</b> <span style="font-size:11px; padding:1px 7px; border-radius:8px; background:${it.src === 'deletedUsers' ? '#ef4444' : '#3b82f6'}; color:#fff;">${it.label}</span><br>
+            <span style="opacity:.8;">${esc(d.email || '')}</span><br>
+            <span style="opacity:.8;">📖 ${d.totalWordsViewed || 0} kelime · 📝 ${(d.examsCompleted || []).length} sınav · Seviye ${d.mevcutSeviye || 1}${d.publicId ? ' · #' + esc(d.publicId) : ''}</span><br>
+            <span style="opacity:.6; font-size:12px;">${esc(fmt(it.at))}</span>
+            <button type="button" data-i="${i}" class="btn btn-success del-restore" style="float:right; padding:4px 12px; font-size:12px;">Geri yükle</button>
+        </div>`;
+    }).join('') || '<div style="padding:20px; opacity:.7;">Yedek kaydı yok.</div>';
+    Swal.fire({
+        title: '♻ Silinenler / Taşınanlar (' + items.length + ')', width: 560, confirmButtonText: 'Kapat',
+        html: `<input id="delSearch" type="text" placeholder="İsim veya e-posta ara..." style="width:100%; padding:8px 10px; margin-bottom:8px; border-radius:8px; border:1px solid rgba(128,128,128,.4);">
+               <div style="max-height:52vh; overflow-y:auto;">${rows}</div>
+               <div style="font-size:12px; opacity:.7; margin-top:8px;">Geri yükleme, kursiyerin şu anki profilinin üstüne eski yedeği yazar (aynı giriş hesabı, eski puanlar geri gelir).</div>`,
+        didOpen: (pop) => {
+            pop.querySelector('#delSearch').addEventListener('input', (e) => {
+                const q = e.target.value.trim().toLowerCase();
+                pop.querySelectorAll('[data-s]').forEach(el => { el.style.display = el.dataset.s.includes(q) ? '' : 'none'; });
+            });
+            pop.querySelectorAll('.del-restore').forEach(b => b.onclick = () => window.__restoreDeleted(Number(b.dataset.i)));
+        }
+    });
+};
+window.__restoreDeleted = async function (i) {
+    const it = (window.__delItems || [])[i]; if (!it) return;
+    const d = it.data;
+    let curTxt = 'Şu an bu hesap için kayıt yok.';
+    try { const cur = await getDoc(doc(db, 'users', it.id)); if (cur.exists()) { const c = cur.data(); curTxt = 'Şu anki kayıt: ' + (c.totalWordsViewed || 0) + ' kelime · ' + ((c.examsCompleted || []).length) + ' sınav (bunun üstüne yazılacak).'; } } catch (e) {}
+    const warnMove = it.src === 'accountMoves' ? '<br><b style="color:#ef4444;">Bu hesap başka e-postaya taşınmıştı; geri yüklersen iki kayıt olur.</b>' : '';
+    const r = await Swal.fire({
+        icon: 'question', title: 'Geri yüklensin mi?',
+        html: '<div style="text-align:left; font-size:14px;"><b id="rsN"></b><br>📖 ' + (d.totalWordsViewed || 0) + ' kelime · 📝 ' + (d.examsCompleted || []).length + ' sınav · Seviye ' + (d.mevcutSeviye || 1) + '<br><br>' + curTxt + warnMove + '</div>',
+        showCancelButton: true, confirmButtonText: 'Evet, geri yükle', cancelButtonText: 'Vazgeç',
+        didOpen: (pp) => { pp.querySelector('#rsN').textContent = (d.name || '') + ' · ' + (d.email || ''); }
+    });
+    if (!r.isConfirmed) return;
+    try {
+        const data = { ...d };
+        ['deletedAt', 'newUid', 'newEmail', 'movedAt'].forEach(k => delete data[k]);
+        data.restoredFromBackupAt = new Date().toISOString();
+        await setDoc(doc(db, 'users', it.id), data);
+        try { await loadUsers(); } catch (e) {}
+        Swal.fire({ icon: 'success', title: 'Geri yüklendi ✅', text: 'Kursiyer aynı e-posta/şifreyle girince eski puanlarını görür.' });
+    } catch (e) { Swal.fire('Geri yüklenemedi', e.message || String(e), 'error'); }
+};
+
 window.showLoginList = async function () {
     if (!window.adminUsersCache || !window.adminUsersCache.length) { try { await loadUsers(); } catch (e) {} }
     const users = (window.adminUsersCache || []).filter(u => u.email).map(u => ({ name: u.name || '', email: u.email }))
