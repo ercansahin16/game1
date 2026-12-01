@@ -1033,6 +1033,7 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
         <div class="sidebar-item" id="goDataManagement"><i class="fas fa-database"></i> Veri Yönetimi</div>
         <div class="sidebar-item" id="goBulkUpload"><i class="fas fa-upload"></i> Toplu Kelime Yükleme</div>
         <div class="sidebar-item" id="goBulkExamUpload"><i class="fas fa-upload"></i> Toplu Soru Yükleme</div>
+    <div class="sidebar-item" id="goMaintenance" onclick="window.toggleMaintenance()" style="color:#f59e0b"><i class="fas fa-screwdriver-wrench"></i> Bakım modu</div>
     </div></div>
     <a href="../dokuman/SaadetYolu_Proje_Kilavuzu.pdf" target="_blank" rel="noopener" id="goGuide" class="sidebar-item" style="text-decoration:none; color:inherit; border:2px solid #f59e0b; background:rgba(245,158,11,.12); font-weight:700;"><i class="fas fa-book-open"></i> Proje Kılavuzu</a>
     <div class="sidebar-item" id="goForceUpdate" onclick="adminForceUpdate()" style="border:2px solid #10b981; background:rgba(16,185,129,.12); font-weight:700;"><i class="fas fa-rotate"></i> Son sürümü güncelle</div>
@@ -7174,6 +7175,21 @@ window.openExamModal = async function() {
     try { new MutationObserver(refreshDots).observe(document.getElementById('sidebar'), { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
     setInterval(refreshDots, 3000); refreshDots();
 })();
+</script>
+
+<script type="module">
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+import { getApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+window.toggleMaintenance = async () => {
+  const db = getFirestore(getApp());
+  const ref = doc(db, 'appConfig', 'announcement');
+  let cur = {}; try { const s = await getDoc(ref); cur = (s.exists() && s.data().maintenance) || {}; } catch(e) {}
+  const r = await Swal.fire({ title: 'Bakım modu: ' + (cur.on ? 'AÇIK' : 'kapalı'), html: '<textarea id="mmsg" class="swal2-textarea" placeholder="Mesaj (boş bırakırsan varsayılan)">' + (cur.msg||'') + '</textarea>', showCancelButton: true, showDenyButton: !!cur.on, confirmButtonText: cur.on ? 'Mesajı güncelle' : 'Uygulamayı KAPAT', denyButtonText: 'Uygulamayı AÇ', cancelButtonText: 'Vazgeç', preConfirm: () => document.getElementById('mmsg').value });
+  if (r.isDismissed) return;
+  const on = r.isConfirmed; const msg = on ? (r.value||'') : (cur.msg||'');
+  await setDoc(ref, { maintenance: { on, msg } }, { merge: true });
+  Swal.fire({ icon:'success', title: on ? 'Uygulama kapatıldı' : 'Uygulama açıldı', text: on ? 'Oyuncular en geç 90 sn içinde bakım ekranını görür.' : '', timer: 2500 });
+};
 </script>
 </body>
 </html>

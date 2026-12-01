@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="saadetyolu-shell-v123">
+    <meta name="app-build" content="saadetyolu-shell-v124">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -4501,7 +4501,7 @@ setTimeout(function () { window.__hideBoot(); }, 10000); // güvenlik: en geç 1
     <div class="sidebar-item" id="goSupport"><i class="fas fa-headset"></i> 💬 Canlı Destek <span class="supDot" style="display:none; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#ef4444; color:#fff; font-size:11px; font-weight:800; margin-left:6px; align-items:center; justify-content:center;">1</span></div>
             <div class="sidebar-item" id="themeBtnSidebar"><i class="fas fa-moon"></i> Tema Değiştir</div>
             <div class="sidebar-item" id="logoutBtnSidebar"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</div>
-            <div style="text-align:center; font-size:10px; opacity:.4; margin-top:6px;">Sürüm 2.24.15 · 29 Kas 2026</div>
+            <div style="text-align:center; font-size:10px; opacity:.4; margin-top:6px;">Sürüm 2.24.16 · 29 Kas 2026</div>
             <div id="updStatus" style="text-align:center; font-size:10px; opacity:.35; margin-top:2px;"></div>
             <div id="svDiag" style="text-align:center; font-size:10px; opacity:.35; margin-top:2px;">anket: kontrol bekleniyor…</div>
         </div>
@@ -5962,6 +5962,31 @@ function __getAnnDoc() {
     p.catch(() => { __annDocMemo = null; });
     return p;
 }
+
+// ===== BAKIM MODU: appConfig/announcement.maintenance {on, msg}. Okuma hatasında uygulama normal açılır. =====
+(function(){
+  function show(msg){
+    if (document.getElementById('syMaint')) return;
+    const d = document.createElement('div'); d.id = 'syMaint';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:system-ui,sans-serif';
+    const h = document.createElement('div'); h.style.cssText = 'font-size:54px;margin-bottom:14px'; h.textContent = '🛠️';
+    const t = document.createElement('div'); t.style.cssText = 'font-size:22px;font-weight:800;margin-bottom:10px'; t.textContent = 'Kısa bir bakım arası';
+    const p = document.createElement('div'); p.style.cssText = 'font-size:15px;line-height:1.5;max-width:340px;opacity:.9'; p.textContent = msg || 'Altyapı çalışması yapılıyor. Verileriniz güvende, ilerlemeniz korunuyor. Çalışma bitince buradan devam edeceksiniz, lütfen tekrar kayıt olmayın.';
+    const b = document.createElement('button'); b.textContent = 'Tekrar dene'; b.style.cssText = 'margin-top:20px;padding:10px 22px;border:0;border-radius:10px;background:#10b981;color:#fff;font-weight:700;font-size:15px'; b.onclick = () => location.reload();
+    d.append(h,t,p,b); document.body.appendChild(d);
+  }
+  async function chk(){
+    try {
+      if (location.hash === '#acik') return;
+      const s = await __getAnnDoc(); const m = s.exists() ? s.data().maintenance : null;
+      if (m && m.on) show(m.msg);
+      else { const e = document.getElementById('syMaint'); if (e) { e.remove(); } }
+    } catch(e) {}
+  }
+  chk();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
+  setInterval(chk, 90000);
+})();
 const __CC = (() => {
     const DB_NAME = 'sy_content_cache', STORE = 'kv';
     const mem = new Map();
