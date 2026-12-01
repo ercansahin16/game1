@@ -1074,8 +1074,9 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
             <div class="login-title">Admin Panel</div>
             <div class="login-subtitle">Yönetici Girişi</div>
         </div>
+        <div class="input-wrapper" style="margin-bottom:8px;"><input type="email" id="adminEmail" placeholder="Yönetici e-postası" autocomplete="username" style="width:100%;"></div>
         <div class="input-wrapper">
-            <input type="password" id="adminPassword" placeholder="Şifre">
+            <input type="password" id="adminPassword" placeholder="Şifre" autocomplete="current-password">
             <button type="button" class="toggle-password" onclick="toggleAdminPassword()">
                 <i class="fas fa-eye"></i>
             </button>
@@ -1702,7 +1703,7 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
     
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
-    import { getAuth, sendPasswordResetEmail, createUserWithEmailAndPassword, signOut as __signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+    import { getAuth, sendPasswordResetEmail, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as __signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
    import { getFirestore, collection as _collection, doc as _doc, getDoc as _getDoc, getDocs as _getDocs, setDoc as _setDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, query as _query, where as _where, orderBy as _orderBy, writeBatch as _writeBatch, limit, increment, onSnapshot, getCountFromServer as _getCountFromServer } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
     // ===== İÇERİK = icerik.json (salt okunur) =====
     // kitap/ders/kelime/sınav artık Firebase'den değil icerik.json'dan okunur. Diğer koleksiyonlar (kullanıcılar, duyurular, sorular...) Firebase'de kalır.
@@ -1756,7 +1757,9 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
         appId: "1:450775848659:web:ca192a401da3f887e1e626"
     };
 
-    const app = initializeApp(firebaseConfig);
+    // Yönetici sayfası KENDİ adlı uygulamasını kullanır: oyuncu sitesiyle aynı tarayıcıda oturum çakışmaz.
+    const app = initializeApp(firebaseConfig, 'admin');
+    const __ADMIN_UID = 'ZnHsXef0qUcQL63cRT8KZRZwzHg2';
     // Şifre sıfırlama e-postası: yalnızca kullanıcının KAYITLI e-posta adresine gider
     window.adminSendReset = async function (email, name) {
         if (!email) { Swal.fire('Uyarı', 'Bu kullanıcının kayıtlı e-postası yok.', 'warning'); return; }
@@ -2409,6 +2412,7 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
 
     function logout() {
         isLoggedIn = false;
+        try { __signOut(getAuth(app)); } catch (e) {}
         document.getElementById('loginScreen').classList.remove('hidden');
         document.getElementById('adminPanel').classList.add('hidden');
         document.getElementById('mainHeader').style.display = 'none';
@@ -5126,8 +5130,17 @@ window.updateWordCountDisplay = function(count) {
 };
 
     // Giriş işlemi
-  document.getElementById('doLoginBtn').onclick = () => {
-    if (document.getElementById('adminPassword').value === 'admin123') {
+  try { const __em = localStorage.getItem('sy_admin_email'); if (__em) document.getElementById('adminEmail').value = __em; } catch (e) {}
+  document.getElementById('doLoginBtn').onclick = async () => {
+    let __ok = false;
+    try {
+        const __email = document.getElementById('adminEmail').value.trim();
+        const __cred = await signInWithEmailAndPassword(getAuth(app), __email, document.getElementById('adminPassword').value);
+        if (__cred.user.uid === __ADMIN_UID) { __ok = true; try { localStorage.setItem('sy_admin_email', __email); } catch (e) {} }
+        else { await __signOut(getAuth(app)); }
+    } catch (e) { __ok = false; }
+    if (__ok) {
+        document.getElementById('adminPassword').value = '';
         isLoggedIn = true;
         document.getElementById('loginScreen').classList.add('hidden');
         document.getElementById('adminPanel').classList.remove('hidden');
@@ -5146,7 +5159,7 @@ window.updateWordCountDisplay = function(count) {
         updateStats();
         showSection('dashboard');
     } else { 
-        alert('Hatalı şifre!'); 
+        alert('E-posta ya da şifre hatalı (ya da bu hesap yönetici değil).'); 
     }
 };
     
@@ -7223,7 +7236,7 @@ window.openExamModal = async function() {
 import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 import { getApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
 window.toggleMaintenance = async () => {
-  const db = getFirestore(getApp());
+  const db = getFirestore(getApp('admin'));
   const ref = doc(db, 'appConfig', 'announcement');
   let cur = {}; try { const s = await getDoc(ref); cur = (s.exists() && s.data().maintenance) || {}; } catch(e) {}
   const r = await Swal.fire({ title: 'Bakım modu: ' + (cur.on ? 'AÇIK' : 'kapalı'), html: '<textarea id="mmsg" class="swal2-textarea" placeholder="Mesaj (boş bırakırsan varsayılan)">' + (cur.msg||'') + '</textarea>', showCancelButton: true, showDenyButton: !!cur.on, confirmButtonText: cur.on ? 'Mesajı güncelle' : 'Uygulamayı KAPAT', denyButtonText: 'Uygulamayı AÇ', cancelButtonText: 'Vazgeç', preConfirm: () => document.getElementById('mmsg').value });
