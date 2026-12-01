@@ -3,7 +3,7 @@
 <head>
 <script>/* Hata ayıklama günlüğü: kapalı. Açmak için konsolda window.__DEBUG=true veya adrese ?debug ekle */window.__DEBUG=/[?&]debug\b/.test(location.search);window.__dbg=function(){if(window.__DEBUG)console.log.apply(console,arguments)};</script>
     <meta charset="UTF-8">
-    <meta name="app-build" content="test-v119">
+    <meta name="app-build" content="test-v120">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SaadetYolu - Kelime Öğrenme</title>
 
@@ -5978,7 +5978,9 @@ function __getAnnDoc() {
   }
   async function chk(){
     try {
-      if (location.hash === '#acik') return;
+      if (location.hash === '#acik') { try { localStorage.setItem('sy_maint_ok','1'); } catch(e){} }
+      if (location.hash === '#kapat') { try { localStorage.removeItem('sy_maint_ok'); } catch(e){} }
+      try { if (localStorage.getItem('sy_maint_ok') === '1') { const e0 = document.getElementById('syMaint'); if (e0) e0.remove(); return; } } catch(e){}
       const s = await __getAnnDoc(); const m = s.exists() ? s.data().maintenance : null;
       if (m && m.on) show(m.msg);
       else { const e = document.getElementById('syMaint'); if (e) { e.remove(); } }
