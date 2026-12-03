@@ -2181,7 +2181,7 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
     };
     // ===== 🧪 TEST HESABI (admin): s@yolu.com hesabıyla her şeyi denemek için ayar paneli =====
     const TEST_EMAIL = 's@yolu.com';
-    let __taUid = null, __taData = null;
+    let __taUid = null, __taData = null, __taTarget = null; // __taTarget: düzenlenen gerçek oyuncunun uid'i (null = test hesabı)
     const __taDay = (off) => { const d = new Date(); d.setDate(d.getDate() + off); return d.toISOString().slice(0, 10); };
     const __taSeason = (off) => { const d = new Date(); const x = new Date(d.getFullYear(), d.getMonth() + (off || 0), 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
     const __taTotal = (u) => Math.max(0, Math.round(((u.quizScore || 0) + (u.averageScore || 0) + ((u.mevcutSeviye || 1) - 1) * 2 + (u.totalWordsViewed || 0) * 0.01 - ((u.quizSandik || []).length)) * 100) / 100);
@@ -2189,6 +2189,12 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
     async function __taLoad() {
         const box = __taBox(); box.innerHTML = '<div style="text-align:center;padding:20px;opacity:.7;">Yükleniyor...</div>';
         try {
+            if (__taTarget) {
+                const ts = await getDoc(doc(db, 'users', __taTarget));
+                if (!ts.exists()) { box.innerHTML = '<div style="padding:16px;">Oyuncu kaydı bulunamadı.</div>'; return; }
+                __taUid = ts.id; __taData = ts.data();
+                await __taLoadMedals(); __taRender(); return;
+            }
             const snap = await getDocs(query(collection(db, 'users'), where('email', '==', TEST_EMAIL)));
             if (snap.empty) { box.innerHTML = '<div style="padding:16px;line-height:1.6;">⚠️ <b>' + TEST_EMAIL + '</b> hesabı bulunamadı.<br>Kullanıcılar bölümündeki <b>Yeni Hesap</b> butonuyla açın.</div>'; return; }
             __taUid = snap.docs[0].id; __taData = snap.docs[0].data();
@@ -2263,6 +2269,7 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
         const u = __taData, box = __taBox();
         const exams = u.examsCompleted || [];
         box.innerHTML = `
+        ${__taTarget ? '<div style="padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.5);margin-bottom:12px;font-size:13px;line-height:1.6;">⚠️ <b>Gerçek bir oyuncu düzenleniyor.</b> Yaptığın her değişiklik doğrudan oyuncunun kaydına yazılır.<br><button class="btn btn-secondary" style="padding:6px 12px;font-size:12px;margin-top:6px;" onclick="taOpenTest()">Test hesabına dön</button></div>' : ''}
         <div style="padding:10px 12px;border-radius:12px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.4);margin-bottom:12px;font-size:13px;line-height:1.7;">
             <b>${escapeHtml(u.name || '')}</b> · ${escapeHtml(u.email || '')}<br>
             🏆 Toplam puan: <b>${__taTotal(u)}</b> · Seviye: <b>${u.mevcutSeviye || 1}</b> · Kelime: <b>${u.totalWordsViewed || 0}</b> · Sınav: <b>${exams.length}</b><br>
@@ -2276,11 +2283,12 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
         ${__taRow('📅 Bu ay ve geçmiş aylar', __taIn('taMonth', 'Bu ay puanı', Math.max(0, Math.round((__taTotal(u) - ((u.seasonId === __taSeason(0)) ? (u.seasonBaselineScore || 0) : __taTotal(u))) * 100) / 100)) + __taBtn('Uygula', 'taApplyMonth()') + '<br>' + __taIn('taHistScore', 'Geçen ay puanı', 50) + __taBtn('Geçmiş aya ekle', 'taAddHistory()') + __taBtn('Geçmişi temizle', 'taClearHistory()', 'btn-secondary'))}
         ${__taRow('🔥 Seri', __taIn('taStreak', 'Günlük seri', u.gunlukSeri || 0) + __taIn('taBest', 'En uzun seri', u.enUzunSeri || 0) + '<br><label style="font-size:12px;">Son sayılan gün <select id="taStreakDay" style="max-width:100%;padding:8px;border-radius:8px;background:rgba(255,255,255,.1);color:inherit;border:none;"><option value="0">Bugün (devam etmiş)</option><option value="-1" selected>Dün (girişte +1 olur)</option><option value="-3">3 gün önce (seri kopar)</option></select></label> ' + __taBtn('Uygula', 'taApplyStreak()'), 'Örn. seri 99 + "Dün" seçince hesapla ilk giriş yapıldığında seri 100 olur ve 100 gün rozeti denenir.')}
         ${__taRow('📝 Sınavlar', __taIn('taExamN', 'Adet', 5) + '<br>' + __taBtn('Normal sınav ekle (%80)', 'taAddExams(false)') + __taBtn('Kusursuz sınav ekle (10/10)', 'taAddExams(true)') + __taBtn('Sınav geçmişini temizle', 'taClearExams()', 'btn-danger'), 'Sınav sayısı, ortalama puan, en iyi sınav ve kusursuz sınav rozetleri buna bağlıdır.')}
+        ${__taRow('🎯 Sınav sayısını ayarla', __taIn('taExamTotal', 'Toplam sınav', exams.length) + __taBtn('Sayıya getir', 'taSetExamCount()'), 'Eksik kalan sınavlar mevcut ortalama puanla (yoksa %80) tamamlanır; fazlaysa en eskiler çıkarılır. Sınav sayısı, ortalama ve sınav rozetleri buna bağlıdır.')}
         ${__taRow('📦 Sandık', __taIn('taSandikN', 'Kelime', 10) + __taBtn('Sandığa ekle', 'taAddSandik()') + __taBtn('Sandığı boşalt', 'taClearSandik()', 'btn-secondary'), 'Eklenen her kelime toplam puandan 1 düşürür.')}
-        ${__taRow('👥 Arkadaşlar', __taIn('taFriendN', 'Adet', 5) + __taBtn('Arkadaş ata', 'taFriends()') + __taBtn('Arkadaşları temizle', 'taClearFriends()', 'btn-secondary'), 'Yalnızca bu hesabın listesine rastgele gerçek kursiyerler eklenir; onların listelerine dokunulmaz (sosyal rozetler içindir).')}
+        ${__taTarget ? '' : __taRow('👥 Arkadaşlar', __taIn('taFriendN', 'Adet', 5) + __taBtn('Arkadaş ata', 'taFriends()') + __taBtn('Arkadaşları temizle', 'taClearFriends()', 'btn-secondary'), 'Yalnızca bu hesabın listesine rastgele gerçek kursiyerler eklenir; onların listelerine dokunulmaz (sosyal rozetler içindir).')}
         ${__taRow('🧩 Diğer', __taBtn('Tanıtım turunu sıfırla', "taSet({tourCompleted:false},'Tur sıfırlandı')") + __taBtn('Duyuruyu "görülmedi" yap', "taSet({lastSeenAnnouncementId:''},'Duyuru sıfırlandı')") + __taBtn('Tekrar modu kuyruğunu sil', "taSet({reviewQueue:{}},'Kuyruk silindi')") + __taBtn('Kelime listemi boşalt', "taSet({myWords:[]},'Liste boşaltıldı')") + __taBtn('Son 7 gün hareketini sil', "taSet({dailyLog:{}},'Temizlendi')") + __taBtn(u.hiddenFromRanking ? '👁️ Sıralamada göster' : '🙈 Sıralamada gizle', "taSet({hiddenFromRanking:" + (!u.hiddenFromRanking) + "},'Güncellendi')"))}
-        ${__taRow('🎬 Hazır senaryolar', __taBtn('100 gün seri rozeti', 'taScenario(1)') + __taBtn('Kelime Sultanı (4999 kelime)', 'taScenario(2)') + __taBtn('Sınav Çırağı (9 sınav)', 'taScenario(3)') + __taBtn('Seviye 50 (49\'da)', 'taScenario(4)'), 'Hesapta oturum açıp ilgili işi yapınca rozet kutlamasını görürsünüz. Senaryo mevcut ayarların üzerine yazar.')}
-        ${__taRow('♻️ Sıfırla', __taBtn('Hesabı ilk haline döndür', 'taReset()', 'btn-danger'), 'Puan, seviye, seri, sınav, sandık, arkadaş ve ilerleme silinir. Ad, e-posta ve şifre kalır.')}`;
+        ${__taTarget ? '' : __taRow('🎬 Hazır senaryolar', __taBtn('100 gün seri rozeti', 'taScenario(1)') + __taBtn('Kelime Sultanı (4999 kelime)', 'taScenario(2)') + __taBtn('Sınav Çırağı (9 sınav)', 'taScenario(3)') + __taBtn('Seviye 50 (49\'da)', 'taScenario(4)'), 'Hesapta oturum açıp ilgili işi yapınca rozet kutlamasını görürsünüz. Senaryo mevcut ayarların üzerine yazar.')}
+        ${__taTarget ? '' : __taRow('♻️ Sıfırla', __taBtn('Hesabı ilk haline döndür', 'taReset()', 'btn-danger'), 'Puan, seviye, seri, sınav, sandık, arkadaş ve ilerleme silinir. Ad, e-posta ve şifre kalır.')}`;
     }
     window.taSet = __taSet;
     window.taUnlock = (on) => __taSet({ unlockAll: !!on }, on ? 'Tüm kilitler açıldı' : 'Kilitler normale döndü');
@@ -2304,6 +2312,7 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
     function __taFakeExams(n, perfect) { const arr = []; for (let i = 0; i < n; i++) { const correct = perfect ? 10 : 8; arr.push({ title: 'Test Sınavı', date: new Date(Date.now() - i * 60000).toISOString(), score: correct * 0.01, correct, total: 10 }); } return arr; }
     function __taAvgOf(arr) { return arr.length ? Math.round(arr.reduce((s, e) => s + (e.score || 0), 0) / arr.length * 100) / 100 : 0; }
     window.taAddExams = (perfect) => { const n = Math.max(1, Math.round(__taNum('taExamN') || 1)); const arr = (__taData.examsCompleted || []).concat(__taFakeExams(n, perfect)); __taSet({ examsCompleted: arr, averageScore: __taAvgOf(arr) }, n + ' sınav eklendi'); };
+    window.taSetExamCount = () => { const n = Math.max(0, Math.round(__taNum('taExamTotal') || 0)); const cur = (__taData.examsCompleted || []).slice(); let arr; if (n <= cur.length) arr = cur.slice(0, n); else { const sc = (__taData.averageScore && __taData.averageScore > 0) ? __taData.averageScore : 0.08; const extra = []; for (let i = 0; i < n - cur.length; i++) extra.push({ title: 'Yeniden kurulan sınav', date: new Date(Date.now() - (i + 1) * 60000).toISOString(), score: sc, correct: Math.round(sc * 100), total: 10 }); arr = cur.concat(extra); } __taSet({ examsCompleted: arr, averageScore: __taAvgOf(arr) }, 'Sınav sayısı ' + arr.length); };
     window.taClearExams = () => __taSet({ examsCompleted: [], averageScore: 0 }, 'Sınav geçmişi temizlendi');
     window.taAddSandik = async () => {
         const n = Math.max(1, Math.round(__taNum('taSandikN') || 1));
@@ -2315,6 +2324,8 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
         } catch (e) { Swal.fire({ icon: 'error', title: 'Eklenemedi', text: e.message }); }
     };
     window.taClearSandik = () => __taSet({ quizSandik: [] }, 'Sandık boşaltıldı');
+    window.taOpenFor = (uid) => { __taTarget = uid; showSection('testAcct'); __taLoad(); closeMenu(); };
+    window.taOpenTest = () => { __taTarget = null; __taLoad(); };
     window.taFriends = () => { const n = Math.max(1, Math.round(__taNum('taFriendN') || 1)); const pool = (window.adminUsersCache || []).filter(x => x.id !== __taUid && !x.hiddenFromRanking).map(x => x.id).sort(() => Math.random() - .5).slice(0, n); if (!pool.length) { Swal.fire('Kullanıcı listesi boş', 'Önce Kullanıcılar bölümünü bir kez açın.', 'info'); return; } __taSet({ following: pool }, pool.length + ' arkadaş atandı'); };
     window.taClearFriends = () => __taSet({ following: [], followers: [] }, 'Arkadaşlar temizlendi');
     window.taScenario = (k) => {
@@ -2401,7 +2412,7 @@ body.light-theme .announcement-chip, body.light-theme .announcement-cloud-tip { 
     document.getElementById('goSurveys').onclick = () => { showSection('surveys'); loadSurveys(); closeMenu(); };
     document.getElementById('goSupport').onclick = () => { showSection('support'); loadSupport(); closeMenu(); };
     document.getElementById('goLoginHelp').onclick = () => { showSection('loginHelp'); loadLoginHelp(); closeMenu(); };
-    document.getElementById('goTestAcct').onclick = () => { showSection('testAcct'); taLoad(); closeMenu(); };
+    document.getElementById('goTestAcct').onclick = () => { window.taOpenTest && window.taOpenTest(); showSection('testAcct'); taLoad(); closeMenu(); };
     document.getElementById('goBugs').onclick = () => { showSection('bugs'); loadBugs(); closeMenu(); };
     document.querySelector('.logo').onclick = () => { showSection('dashboard'); closeMenu(); };
     
@@ -4376,6 +4387,9 @@ function renderUsersList(users) {
                 </button>
                 <button class="btn btn-secondary icon-btn" onclick="event.stopPropagation(); adminMoveAccount('${user.id}')" title="E-posta adresini değiştir (hesabı taşı)">
                     <i class="fas fa-envelope"></i>
+                </button>
+                <button class="btn btn-primary icon-btn" onclick="event.stopPropagation(); taOpenFor('${user.id}')" title="Puan / ilerleme düzenle">
+                    <i class="fas fa-sliders"></i>
                 </button>
                 <button class="btn btn-info icon-btn" onclick="event.stopPropagation(); showUserDetail(${JSON.stringify(user).replace(/"/g, '&quot;')})" title="Detay">
                     <i class="fas fa-eye"></i>
